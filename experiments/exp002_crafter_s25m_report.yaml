@@ -1,0 +1,25 @@
+# 실험 002 리포트: train_eval 모드로 openloop 이미지·성능 동시 확인
+# report() → TensorBoard에 openloop/image 비디오 그리드 기록
+#   Left: 실제 관측 | Middle: 모델 예측 | Right: 픽셀 오차맵
+#
+# 사용법:
+#   python scripts/run_experiment.py experiments/exp002_crafter_s25m_report.yaml
+#   tensorboard --logdir ./logdir/exp002_report --port 6006
+
+name: exp002_crafter_s25m_report
+
+configs:
+  - crafter
+  - crafter_gpu16
+
+flags:
+  script: train_eval
+  logdir: ./logdir/exp002_report
+  run.from_checkpoint: ./logdir/exp002_crafter_s25m/ckpt/latest
+  run.steps: 20000       # report 한 사이클이면 충분
+  run.envs: 1
+  run.eval_envs: 1
+  run.report_every: 60   # 60초마다 report (기본 300초 → 단축)
+  run.log_every: 30
+  run.save_every: -1     # 새 체크포인트 저장 안 함
+  run.eval_eps: 3

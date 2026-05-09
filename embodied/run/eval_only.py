@@ -56,9 +56,13 @@ def eval_only(make_agent, make_env, make_logger, args):
   driver.on_step(lambda tran, _: policy_fps.step())
   driver.on_step(logfn)
 
+  ckpt_path = elements.Path(args.from_checkpoint)
+  if ckpt_path.isfile():
+    # 'ckpt/latest' 파일은 실제 체크포인트 폴더 이름을 담고 있음
+    ckpt_path = ckpt_path.parent / ckpt_path.read_text().strip()
   cp = elements.Checkpoint()
   cp.agent = agent
-  cp.load(args.from_checkpoint, keys=['agent'])
+  cp.load(ckpt_path, keys=['agent'])
 
   print('Start evaluation')
   policy = lambda *args: agent.policy(*args, mode='eval')

@@ -1,0 +1,32 @@
+# DreamerV3 Crafter 실험 템플릿
+# 사용법: python scripts/run_experiment.py experiments/this_file.yaml
+#
+# configs: dreamerv3/configs.yaml 에 정의된 블록 이름 리스트 (순서대로 적용)
+#   공통 조합 예시:
+#     GPU 8GB  → [crafter, crafter_gpu8]
+#     GPU 16GB → [crafter, crafter_gpu16]
+#     디버그   → [crafter, debug]
+#
+# flags: dreamerv3 --flags 형식의 오버라이드 (점 표기법 지원)
+
+name: exp_YYYYMMDD_description
+
+configs:
+  - crafter
+  - crafter_gpu8          # GPU VRAM에 따라 crafter_gpu8 또는 crafter_gpu16 선택
+
+flags:
+  seed: 0
+  logdir: ./logdir/exp_YYYYMMDD_description
+
+  # 학습 스텝 (crafter 기본값: 1.1e6)
+  # run.steps: 1100000
+
+  # 환경 수 (crafter 기본값: 1)
+  # run.envs: 1
+
+  # train_ratio (crafter 기본값: 512)
+  # run.train_ratio: 512
+
+  # 체크포인트 재개 시
+  # run.from_checkpoint: ./logdir/previous_run

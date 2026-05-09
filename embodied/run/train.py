@@ -26,6 +26,7 @@ def train(make_agent, make_replay, make_env, make_stream, make_logger, args):
   should_log = embodied.LocalClock(args.log_every)
   should_report = embodied.LocalClock(args.report_every)
   should_save = embodied.LocalClock(args.save_every)
+  should_snapshot = elements.when.Every(args.snapshot_every, initial=False)
 
   @elements.timer.section('logfn')
   def logfn(tran, worker):
@@ -80,7 +81,7 @@ def train(make_agent, make_replay, make_env, make_stream, make_logger, args):
       train_agg.add(mets, prefix='train')
   driver.on_step(trainfn)
 
-  cp = elements.Checkpoint(logdir / 'ckpt')
+  cp = elements.Checkpoint(elements.Path(args.logdir) / 'ckpt')
   cp.step = step
   cp.agent = agent
   cp.replay = replay
@@ -88,6 +89,12 @@ def train(make_agent, make_replay, make_env, make_stream, make_logger, args):
     elements.checkpoint.load(args.from_checkpoint, dict(
         agent=bind(agent.load, regex=args.from_checkpoint_regex)))
   cp.load_or_save()
+
+  snap_dir = elements.Path(args.logdir) / 'snapshots'
+  cp_snap = elements.Checkpoint()
+  cp_snap.agent = agent
+  if args.snapshot_every > 0:
+    snap_dir.mkdir()
 
   print('Start training loop')
   policy = lambda *args: agent.policy(*args, mode='train')
@@ -115,5 +122,10 @@ def train(make_agent, make_replay, make_env, make_stream, make_logger, args):
 
     if should_save(step):
       cp.save()
+
+    if should_snapshot(step):
+      snap_path = snap_dir / f'step_{int(step):012d}'
+      if not (elements.Path(snap_path) / 'done').exists():
+        cp_snap.save(path=snap_path)
 
   logger.close()

@@ -1,0 +1,65 @@
+
+# 이어 학습 방식:
+#   동일 logdir 사용 → 체크포인트 자동 감지, step 카운터 3M부터 재개
+#   replay 버퍼는 새로 채워짐 (600K 용량)
+#
+# ── 3M 학습 결과 요약 ─────────────────────────────────────────────────────────
+#   episode/score:  3.5 → 13.0 (최근100 평균), 최고 17.1
+#   수집/제작 wood·stone tier는 안정화, iron tier는 미달
+#   collect_iron avg 0.034/ep, make_iron_pickaxe 0.000 → iron tier 돌파 필요
+#
+# ── 주요 문제 진단 ────────────────────────────────────────────────────────────
+#   [문제1] 엔트로피 폭증 (actent 5e-4 과다)
+#     ent/action : 0.43 → 0.80  (이론 최대치에 근접)
+#     rand/action: 0.15 → 0.28  (28% 랜덤 행동 → 정밀 시퀀스 불가)
+#     stone_pickaxe + furnace + coal 보유하고도 iron 제련 체인 미달성
+#     → actent 대폭 하향 (5e-4 → 1e-4)
+#
+#   [문제2] dyn/rep loss 고착 (6.77, 목표 3~5)
+#     free_nats=1.0 기본값이 지나치게 좁아 잠재 표현 수렴 지연
+#     → free_nats 1.0 → 3.0 으로 완화 (KL 여유 확보)
+#
+#   [참고] World model lr 6e-5는 유지
+#     image loss 13.8→8.5 (↓), value loss 1.79→1.43 (↓), grad_norm 154→64 (↓)
+#     수렴 중 — lr 변경 불필요
+
+name: exp002_crafter_s25m_260509
+
+configs:
+  - crafter
+  - crafter_gpu16
+
+flags:
+  seed: 0
+  logdir: ./logdir/exp002_crafter_s25m
+  snapshot_every: 100000
+  report_length: 64
+
+  # ── 학습 범위 ────────────────────────────────────────────────────────────
+  run.steps: 5000000        # 3M에서 재개 → 5M까지
+  run.log_every: 120
+  run.report_every: 300
+  run.save_every: 900
+
+  # ── [필수] RAM: 리플레이 버퍼 ────────────────────────────────────────────
+  # 현재 RAM 사용률 54.7% (안전권) → 유지
+  replay.size: 600000
+
+  # ── [필수] Achievement 로깅 ──────────────────────────────────────────────
+  env.crafter.logs: True
+
+  # ── [유지] World model 학습률 ────────────────────────────────────────────
+  # image/value/grad_norm 모두 정상 수렴 중 → 변경 없음
+  agent.opt.lr: 6e-5
+
+  # ── [수정1] 정책 엔트로피 보너스 대폭 하향 ───────────────────────────────
+  # 5e-4 설정 후 ent/action 0.43→0.80, rand/action 0.15→0.28 으로 폭증
+  # 28% 랜덤 행동은 iron 제련 다단계 시퀀스 실행을 방해함
+  # 탐색보다 정밀 실행이 필요한 단계 → 1e-4로 대폭 축소
+  agent.imag_loss.actent: 1e-4
+
+  # ── [수정2] KL free_nats 완화 ────────────────────────────────────────────
+  # dyn/rep loss 6.77 고착 (목표 3~5): free_nats=1.0이 너무 좁음
+  # 3.0으로 완화해 잠재 표현 수렴 여유 확보
+  # 이어 학습에서 갑작스러운 변화 방지를 위해 보수적으로 +2.0만 조정
+  agent.dyn.rssm.free_nats: 3.0

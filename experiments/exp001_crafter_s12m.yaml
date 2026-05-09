@@ -1,0 +1,16 @@
+# 실험 001: Crafter, size12m, GPU 8~12GB
+# 빠른 반복 실험용. 약 1.1M 스텝, 약 8~12시간 예상 (RTX 3080 기준)
+
+name: exp001_crafter_s12m
+
+configs:
+  - crafter
+  - crafter_gpu8
+
+flags:
+  seed: 0
+  logdir: ./logdir/exp001_crafter_s12m
+  run.steps: 1100000
+  run.log_every: 120
+  run.report_every: 300
+  run.save_every: 900

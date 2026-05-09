@@ -1,0 +1,16 @@
+# 실험 002: Crafter, size25m, GPU 16GB
+# 표준 성능 실험. 약 1.1M 스텝
+
+name: exp002_crafter_s25m
+
+configs:
+  - crafter
+  - crafter_gpu16
+
+flags:
+  seed: 0
+  logdir: ./logdir/exp002_crafter_s25m
+  run.steps: 1100000
+  run.log_every: 120
+  run.report_every: 300
+  run.save_every: 900

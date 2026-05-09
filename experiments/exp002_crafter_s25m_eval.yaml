@@ -1,0 +1,20 @@
+# 실험 002 평가: eval_only 모드 (에피소드 점수·길이만 측정)
+# 학습 없이 순수 추론만 실행. 이미지/report는 exp002_report.yaml 사용.
+#
+# 사용법:
+#   python scripts/run_experiment.py experiments/exp002_crafter_s25m_eval.yaml
+
+name: exp002_crafter_s25m_eval
+
+configs:
+  - crafter
+  - crafter_gpu16
+
+flags:
+  script: eval_only
+  logdir: ./logdir/exp002_eval
+  run.from_checkpoint: ./logdir/exp002_crafter_s25m/ckpt/latest
+  run.steps: 100000     # 평가할 환경 스텝 수
+  run.envs: 1
+  run.log_every: 30
+  run.eval_eps: 10      # 에피소드 10개 완료 후 통계

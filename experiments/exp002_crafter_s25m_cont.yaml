@@ -1,0 +1,46 @@
+# 실험 002 계속 (Continuation): exp002_crafter_s25m → 2M 스텝까지 이어 학습
+#
+# 변경 사항 (분석 기반):
+#   replay.size       5M   → 400K   : RAM 30.5GB 초과 긴급 수정 (30GB 머신 기준 ~12GB)
+#   env.crafter.logs  False→ True   : achievement별 달성률 metrics.jsonl 기록 활성화
+#   run.steps         1.1M → 2M     : 점수 곡선 미수렴 (+1.5점/1M step 예측)
+#   agent.opt.lr      4e-5 → 6e-5   : dyn loss 증가 억제, world model 학습 가속
+#   agent.imag_loss.actent 3e-4 → 5e-4 : stone/iron-tier 탐색 감소 완화 (엔트로피 보너스 강화)
+#
+# 이어 학습 방식:
+#   동일 logdir 사용 → 체크포인트 자동 감지, step 카운터 1.1M부터 재개
+#   replay 버퍼는 새로 채워짐 (400K 용량, 약 1시간 소요)
+
+name: exp002_crafter_s25m_cont
+
+configs:
+  - crafter
+  - crafter_gpu16
+
+flags:
+  seed: 0
+  logdir: ./logdir/exp002_crafter_s25m
+
+  # ── 학습 범위 ────────────────────────────────────────────────────────────
+  run.steps: 3000000        # 1.1M에서 재개 → 2M까지 (~900K 추가)
+  run.log_every: 120
+  run.report_every: 300
+  run.save_every: 900
+
+  # ── [필수] RAM 수정: 리플레이 버퍼 축소 ──────────────────────────────────
+  # 기존 5M 설정 시 30.5GB 소비 (총 RAM 30GB 초과)
+  # 400K × ~30KB/step ≈ 12GB, 안전 마진 확보
+  replay.size: 400000
+
+  # ── [필수] Achievement 로깅 활성화 ───────────────────────────────────────
+  # metrics.jsonl에 epstats/log/achievement_* 키 추가됨
+  env.crafter.logs: True
+
+  # ── [권장] World model 학습률 소폭 상향 ──────────────────────────────────
+  # dyn loss가 초기 7.3 → 11.6으로 지속 증가 중 (학습 가속으로 억제 시도)
+  agent.opt.lr: 6e-5
+
+  # ── [권장] 정책 엔트로피 보너스 강화 ─────────────────────────────────────
+  # stone/iron-tier 행동 감소 (make_stone_pickaxe 3.2%→0.72%) 해소 목적
+  # 탐색 다양성 유지: 기존 3e-4 → 5e-4
+  agent.imag_loss.actent: 5e-4

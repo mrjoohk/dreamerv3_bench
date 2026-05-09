@@ -1,6 +1,7 @@
 defaults:
 
   logdir: ~/logdir/{timestamp}
+  snapshot_every: 0
   replica: 0
   replicas: 1
   method: name
@@ -20,7 +21,7 @@ defaults:
   errfile: False
 
   logger:
-    outputs: [jsonl, scope]
+    outputs: [jsonl, tb]
     filter: 'score|length|fps|ratio|train/loss/|train/rand/'
     timer: True
     fps: 15
@@ -57,6 +58,7 @@ defaults:
     eval_eps: 1
     report_batches: 1
     from_checkpoint: ''
+    from_checkpoint_regex: '.*'
     episode_timeout: 180
     actor_addr: 'localhost:{auto}'
     replay_addr: 'localhost:{auto}'
@@ -78,6 +80,7 @@ defaults:
     prealloc: True
     jit: True
     debug: False
+    gpuflags: False
     expect_devices: 0
     enable_policy: True
     coordinator_address: ''
@@ -218,3 +221,25 @@ debug:
     .*\.hidden: 3
     .*\.blocks: 4
     .*\.depth: 2
+
+# --- Crafter GPU presets ---
+
+crafter_gpu16:
+  # 16GB GPU (RTX 3090/4080 등): size25m 기반, XLA 튜닝 활성화
+  <<: *size25m
+  batch_size: 16
+  jax:
+    gpuflags: True
+    prealloc: True
+  logger:
+    outputs: [jsonl, tb]
+
+crafter_gpu8:
+  # 8~12GB GPU (RTX 3080 등): size12m 기반, 배치 축소
+  <<: *size12m
+  batch_size: 8
+  jax:
+    gpuflags: True
+    prealloc: True
+  logger:
+    outputs: [jsonl, tb]

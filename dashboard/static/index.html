@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DreamerV3 Dashboard</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header>
+  <h1>&#129504; DreamerV3</h1>
+  <select id="run-select"><option value="">— run 선택 —</option></select>
+  <button id="compare-btn">Compare</button>
+
+  <!-- 탭 전환 -->
+  <div id="tab-switcher">
+    <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
+    <button class="tab-btn" data-tab="tensorboard">TensorBoard</button>
+    <button class="tab-btn" data-tab="media">Media</button>
+  </div>
+
+  <span id="alert-badge" class="hidden"></span>
+  <span id="status-text">연결 중...</span>
+</header>
+
+<div id="cards"><!-- Status Cards --></div>
+
+<!-- Dashboard 탭 -->
+<div id="tab-dashboard" class="tab-content active">
+  <div id="body">
+    <aside id="sidebar">
+      <div id="sidebar-header">Experiments</div>
+      <div id="run-list"></div>
+      <div id="smooth-box">
+        <label>EMA Smooth: <span id="smooth-val">10</span></label>
+        <input id="smooth-slider" type="range" min="1" max="50" value="10">
+      </div>
+      <div id="config-panel">
+        <div id="config-header" class="section-header">
+          <span>Config</span><span id="config-toggle">▾</span>
+        </div>
+        <div id="config-body"></div>
+      </div>
+    </aside>
+    <main id="main"></main>
+  </div>
+</div>
+
+<!-- Media 탭 -->
+<div id="tab-media" class="tab-content">
+  <div id="media-toolbar">
+    <span id="media-status">run을 선택하면 GIF가 표시됩니다.</span>
+    <label id="media-autorefresh-label">
+      <input id="media-autorefresh" type="checkbox" checked> 자동 갱신
+    </label>
+  </div>
+  <div id="media-body"></div>
+</div>
+
+<!-- TensorBoard 탭 -->
+<div id="tab-tensorboard" class="tab-content">
+  <div id="tb-container">
+    <div id="tb-toolbar">
+      <span id="tb-status">TensorBoard 로딩 중...</span>
+      <a id="tb-newwindow" href="#" target="_blank">새 창에서 열기 ↗</a>
+    </div>
+    <iframe id="tb-iframe" src="about:blank" allowfullscreen></iframe>
+  </div>
+</div>
+
+<!-- Modal -->
+<div id="modal-overlay">
+  <div id="modal-box">
+    <span id="modal-close">&#10005;</span>
+    <div id="modal-title"></div>
+    <div id="modal-canvas-wrap">
+      <canvas id="modal-canvas"></canvas>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script src="/dashboard.js"></script>
+</body>
+</html>

@@ -1,7 +1,62 @@
-.pytest_cache
-dist
+# ── Python ───────────────────────────────────────────────────────────────────
+.pytest_cache/
+dist/
 __pycache__/
 *.py[cod]
-*.egg-info
+*.egg-info/
+*.pyo
+*.pyd
+.Python
+
+# ── Virtual environments ──────────────────────────────────────────────────────
+.venv/
+venv/
+env/
+
+# ── IDE / OS ──────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ── Claude Code 프로젝트 설정 (로컬 전용) ────────────────────────────────────
+.claude/
+
+# ── 로컬 작업 파일 ────────────────────────────────────────────────────────────
+*.xlsx
+*.xls
+
+# ── MuJoCo ────────────────────────────────────────────────────────────────────
 MUJOCO_LOG.TXT
-;
+
+# ── 학습 결과 — 체크포인트 / 스냅샷 / 리플레이 / 이미지 (형상관리 제외) ─────────
+logdir/*/ckpt/
+logdir/*/snapshots/
+logdir/*/replay/
+logdir/*/plots/
+logdir/*/gifs/
+logdir/*/plugins/
+logdir/**/*.tfevents*
+logdir/**/*.pkl
+logdir/**/*.png
+logdir/**/*.jpg
+logdir/**/*.jpeg
+logdir/**/*.gif
+
+# logdir 안에서 유지하는 파일 (학습 지표·점수·설정)
+# logdir/*/metrics.jsonl  ← 유지
+# logdir/*/scores.jsonl   ← 유지
+# logdir/*/config.yaml    ← 유지
+
+# ── 기타 대용량 / 바이너리 ────────────────────────────────────────────────────
+*.h5
+*.hdf5
+*.npz
+*.npy
+*.zip
+*.tar.gz
+# scores/*.json.gz — Atari/DMC/Minecraft 등 타 환경 베이스라인 데이터
+# plot.py 비교 플롯 전용이며 Crafter 학습·평가 코드에 미참조
+scores/*.json.gz

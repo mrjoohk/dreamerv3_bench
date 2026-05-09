@@ -57,6 +57,7 @@ def main(argv=None):
       replica=config.replica,
       replicas=config.replicas,
       logdir=config.logdir,
+      snapshot_every=config.snapshot_every,
       batch_size=config.batch_size,
       batch_length=config.batch_length,
       report_length=config.report_length,
@@ -169,9 +170,11 @@ def make_logger(config):
       proj = 'embodied' if logdir.startswith(('/cns/', 'gs://')) else 'debug'
       outputs.append(elements.logger.ExpaOutput(
           exp, run, proj, config.logger.user, config.flat))
-    elif output == 'wandb':
-      name = '/'.join(logdir.split('/')[-4:])
-      outputs.append(elements.logger.WandBOutput(name))
+    elif output == 'tb':
+      import sys, pathlib
+      sys.path.insert(0, str(pathlib.Path(__file__).parent.parent / 'dashboard'))
+      from tboutput import TBOutput
+      outputs.append(TBOutput(logdir, config.logger.fps))
     elif output == 'scope':
       outputs.append(elements.logger.ScopeOutput(elements.Path(logdir)))
     else:

@@ -39,6 +39,7 @@ def train_eval(
   should_log = elements.when.Clock(args.log_every)
   should_report = elements.when.Clock(args.report_every)
   should_save = elements.when.Clock(args.save_every)
+  should_snapshot = elements.when.Every(args.snapshot_every, initial=False)
 
   @elements.timer.section('logfn')
   def logfn(tran, worker, mode):
@@ -111,7 +112,7 @@ def train_eval(
       agg.add(mets)
     return carry, agg.result()
 
-  cp = elements.Checkpoint(logdir / 'ckpt')
+  cp = elements.Checkpoint(elements.Path(args.logdir) / 'ckpt')
   cp.step = step
   cp.agent = agent
   cp.replay_train = replay_train
@@ -121,6 +122,12 @@ def train_eval(
         agent=bind(agent.load, regex=args.from_checkpoint_regex)))
   cp.load_or_save()
   should_save(step)  # Register that we just saved.
+
+  snap_dir = elements.Path(args.logdir) / 'snapshots'
+  cp_snap = elements.Checkpoint()
+  cp_snap.agent = agent
+  if args.snapshot_every > 0:
+    snap_dir.mkdir()
 
   print('Start training loop')
   train_policy = lambda *args: agent.policy(*args, mode='train')
@@ -154,5 +161,10 @@ def train_eval(
 
     if should_save(step):
       cp.save()
+
+    if should_snapshot(step):
+      snap_path = snap_dir / f'step_{int(step):012d}'
+      if not (elements.Path(snap_path) / 'done').exists():
+        cp_snap.save(path=snap_path)
 
   logger.close()

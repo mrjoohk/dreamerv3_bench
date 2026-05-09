@@ -1,14 +1,106 @@
-# Mastering Diverse Domains through World Models
+# DreamerV3 Crafter Benchmark
 
-A reimplementation of [DreamerV3][paper], a scalable and general reinforcement
-learning algorithm that masters a wide range of applications with fixed
-hyperparameters.
+DreamerV3 기반 Crafter 환경 벤치마크 프로젝트.  
+RTX 3090 (16 GB VRAM) / WSL2 (Ubuntu 24.04) 환경에서 25M 파라미터 모델로 학습합니다.
 
-![DreamerV3 Tasks](https://user-images.githubusercontent.com/2111293/217647148-cbc522e2-61ad-4553-8e14-1ecdc8d9438b.gif)
+## 현재 결과
 
-If you find this code useful, please reference in your paper:
+| 실험 | Steps | Score (최근 100ep) | 비고 |
+|------|-------|-------------------|------|
+| exp002_crafter_s25m | 3M | **13.0** | 최고 17.1, 학습 중 |
+
+Wood·Stone tier 달성, Iron tier 돌파 진행 중.
+
+## 프로젝트 구조
 
 ```
+dreamerv3/
+├── dreamerv3/          # 핵심 알고리즘 (Agent, RSSM, Configs)
+├── embodied/           # RL 인프라 (Driver, Replay, Wrappers)
+├── experiments/        # 실험 정의 YAML
+├── scripts/            # 실험 런처, 시각화 유틸
+├── dashboard/          # 웹 대시보드 (metrics 시각화 + TensorBoard 연동)
+├── logdir/             # 학습 결과 (git 제외 — metrics.jsonl, scores.jsonl 제외)
+└── scores/             # 벤치마크 유틸 (json.gz 베이스라인 데이터 git 제외)
+```
+
+## 환경 설정
+
+**요구 사항:** Python 3.11+, CUDA 12.x, NVIDIA GPU (VRAM 8 GB 이상)
+
+```sh
+# 가상환경 생성 및 패키지 설치
+python -m venv ~/dreamer
+source ~/dreamer/bin/activate
+pip install -U -r requirements.txt
+```
+
+### GPU 프리셋
+
+`dreamerv3/configs.yaml`에 정의된 Consumer GPU 프리셋:
+
+| 프리셋 | VRAM | 파라미터 수 | 권장 GPU |
+|--------|------|------------|----------|
+| `crafter_gpu8` | 8–12 GB | ~12M | RTX 3080 |
+| `crafter_gpu16` | 14–16 GB | ~25M | RTX 3090 / 4080 |
+
+## 실험 실행
+
+실험 설정은 `experiments/` 디렉토리의 YAML 파일로 관리합니다.
+
+```sh
+source ~/dreamer/bin/activate
+
+# 드라이런 (설정 확인)
+python scripts/run_experiment.py experiments/exp002_crafter_s25m.yaml --dry-run
+
+# 학습 실행
+python scripts/run_experiment.py experiments/exp002_crafter_s25m.yaml
+```
+
+이어 학습은 동일한 `--logdir`을 지정하면 체크포인트를 자동으로 재개합니다:
+
+```sh
+python scripts/run_experiment.py experiments/exp002_crafter_s25m_260509.yaml
+```
+
+## 대시보드
+
+학습 진행 상황을 웹 브라우저에서 실시간으로 확인합니다.
+
+```sh
+# WSL 터미널에서 실행
+source ~/dreamer/bin/activate
+bash dashboard/run.sh --logdir ./logdir --port 7860
+
+# Windows CMD에서 실행 (WSL2 TensorBoard 자동 연동)
+python \\wsl.localhost\Ubuntu-24.04\home\user\dreamerv3\dashboard\server.py \
+  --logdir \\wsl.localhost\Ubuntu-24.04\home\user\dreamerv3\logdir \
+  --port 7860
+```
+
+브라우저에서 `http://localhost:7860` 접속.
+
+## 학습 진단
+
+```sh
+python dashboard/diagnose.py --logdir ./logdir --run exp002_crafter_s25m
+```
+
+## 주요 설정 팁
+
+- 전체 설정 옵션은 `dreamerv3/configs.yaml` 참조. dot notation으로 오버라이드 가능:  
+  `--agent.opt.lr=4e-5`
+- **RAM 주의**: 기본 `replay.size=5000000`은 ~150 GB 필요.  
+  RTX 3090 환경(32 GB RAM)에서는 `replay.size: 600000` 권장 (~18 GB).
+- Achievement 별 달성률 로깅: `--env.crafter.logs=True`
+- `--jax.platform cpu`로 CPU 실행 가능 (테스트용).
+- `debug` config 블록으로 네트워크·배치 크기를 줄여 빠른 반복 가능:  
+  `--configs crafter debug`
+
+## 원본 논문
+
+```bibtex
 @article{hafner2025dreamerv3,
   title={Mastering diverse control tasks through world models},
   author={Hafner, Danijar and Pasukonis, Jurgis and Ba, Jimmy and Lillicrap, Timothy},
@@ -19,105 +111,5 @@ If you find this code useful, please reference in your paper:
 }
 ```
 
-To learn more:
-
-- [Research paper][paper]
-- [Project website][website]
-- [Twitter summary][tweet]
-
-## DreamerV3
-
-DreamerV3 learns a world model from experiences and uses it to train an actor
-critic policy from imagined trajectories. The world model encodes sensory
-inputs into categorical representations and predicts future representations and
-rewards given actions.
-
-![DreamerV3 Method Diagram](https://user-images.githubusercontent.com/2111293/217355673-4abc0ce5-1a4b-4366-a08d-64754289d659.png)
-
-DreamerV3 masters a wide range of domains with a fixed set of hyperparameters,
-outperforming specialized methods. Removing the need for tuning reduces the
-amount of expert knowledge and computational resources needed to apply
-reinforcement learning.
-
-![DreamerV3 Benchmark Scores](https://github.com/danijar/dreamerv3/assets/2111293/0fe8f1cf-6970-41ea-9efc-e2e2477e7861)
-
-Due to its robustness, DreamerV3 shows favorable scaling properties. Notably,
-using larger models consistently increases not only its final performance but
-also its data-efficiency. Increasing the number of gradient steps further
-increases data efficiency.
-
-![DreamerV3 Scaling Behavior](https://user-images.githubusercontent.com/2111293/217356063-0cf06b17-89f0-4d5f-85a9-b583438c98dd.png)
-
-# Instructions
-
-The code has been tested on Linux and Mac and requires Python 3.11+.
-
-## Docker
-
-You can either use the provided `Dockerfile` that contains instructions or
-follow the manual instructions below.
-
-## Manual
-
-Install [JAX][jax] and then the other dependencies:
-
-```sh
-pip install -U -r requirements.txt
-```
-
-Training script:
-
-```sh
-python dreamerv3/main.py \
-  --logdir ~/logdir/dreamer/{timestamp} \
-  --configs crafter \
-  --run.train_ratio 32
-```
-
-To reproduce results, train on the desired task using the corresponding config,
-such as `--configs atari --task atari_pong`.
-
-View results:
-
-```sh
-pip install -U scope
-python -m scope.viewer --basedir ~/logdir --port 8000
-```
-
-Scalar metrics are also writting as JSONL files.
-
-# Tips
-
-- All config options are listed in `dreamerv3/configs.yaml` and you can
-  override them as flags from the command line.
-- The `debug` config block reduces the network size, batch size, duration
-  between logs, and so on for fast debugging (but does not learn a good model).
-- By default, the code tries to run on GPU. You can switch to CPU or TPU using
-  the `--jax.platform cpu` flag.
-- You can use multiple config blocks that will override defaults in the
-  order they are specified, for example `--configs crafter size50m`.
-- By default, metrics are printed to the terminal, appended to a JSON lines
-  file, and written as Scope summaries. Other outputs like WandB and
-  TensorBoard can be enabled in the training script.
-- If you get a `Too many leaves for PyTreeDef` error, it means you're
-  reloading a checkpoint that is not compatible with the current config. This
-  often happens when reusing an old logdir by accident.
-- If you are getting CUDA errors, scroll up because the cause is often just an
-  error that happened earlier, such as out of memory or incompatible JAX and
-  CUDA versions. Try `--batch_size 1` to rule out an out of memory error.
-- Many environments are included, some of which require installing additional
-  packages. See the `Dockerfile` for reference.
-- To continue stopped training runs, simply run the same command line again and
-  make sure that the `--logdir` points to the same directory.
-
-# Disclaimer
-
-This repository contains a reimplementation of DreamerV3 based on the open
-source DreamerV2 code base. It is unrelated to Google or DeepMind. The
-implementation has been tested to reproduce the official results on a range of
-environments.
-
-[jax]: https://github.com/google/jax#pip-installation-gpu-cuda
-[paper]: https://arxiv.org/pdf/2301.04104
-[website]: https://danijar.com/dreamerv3
-[tweet]: https://twitter.com/danijarh/status/1613161946223677441
+- [논문 (arXiv)](https://arxiv.org/pdf/2301.04104)
+- [원본 저장소](https://github.com/danijar/dreamerv3)

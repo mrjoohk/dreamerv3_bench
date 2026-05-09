@@ -144,6 +144,14 @@ def parallel_learner(agent, barrier, args):
     elements.checkpoint.load(args.from_checkpoint, dict(
         agent=bind(agent.load, regex=args.from_checkpoint_regex)))
   cp.load_or_save()
+
+  snap_dir = elements.Path(args.logdir) / 'snapshots'
+  cp_snap = elements.Checkpoint()
+  cp_snap.agent = agent
+  if args.snapshot_every > 0:
+    snap_dir.mkdir()
+  should_snapshot = elements.when.Every(args.snapshot_every, initial=False)
+
   logger = portal.Client(args.logger_addr, 'LearnerLogger', maxinflight=1)
   updater = portal.Client(
       args.replay_addr, 'LearnerReplayUpdater', maxinflight=8)
@@ -179,6 +187,7 @@ def parallel_learner(agent, barrier, args):
   stream_eval = iter(agent.stream(
       embodied.streams.Stateless(parallel_stream('eval'))))
   carry = agent.init_train(args.batch_size)
+  train_steps = 0
 
   while True:
 
@@ -193,6 +202,7 @@ def parallel_learner(agent, barrier, args):
     time.sleep(0.0001)
     agg.add(mets)
     fps.step(batch_steps)
+    train_steps += batch_steps
 
     if should_report(skip=not received['report']):
       print('Report started...')
@@ -216,6 +226,11 @@ def parallel_learner(agent, barrier, args):
 
     if should_save():
       cp.save()
+
+    if should_snapshot(train_steps):
+      snap_path = snap_dir / f'step_{train_steps:012d}'
+      if not (elements.Path(snap_path) / 'done').exists():
+        cp_snap.save(path=snap_path)
 
 
 def parallel_replay(make_replay_train, make_replay_eval, make_stream, args):
